@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect the stars</title>
+<meta name="claude:search" content="A playable demo of a daily trivia game that links cricket and football stars to Bollywood actors in the fewest steps. Players pick the next star in the chain from four options, with three misses allowed per puzzle, across 20 puzzles. Night-stadium look with a scoreboard, streaks and a shareable result strip, similar to Wordle-style daily games and six degrees of separation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08251c;--pitch:#0e3a2b;--card:#12291f;--line:#2b5443;--ink:#f4f0e6;--mute:#a7bcb0;--gold:#ffd23f;--cr:#43d08a;--fb:#5cb6ff;--film:#ff5ea2;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(ellipse at 50% -40%,#1f6b4d 0,transparent 70%),var(--pitch);border-bottom:4px solid var(--gold);padding:22px 0 18px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,7vw,52px)}
+h1 span{color:var(--gold)}
+.sub{color:var(--mute);margin:6px 0 0;max-width:560px}
+.board{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#061c15;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-width:84px;text-align:center}
+.stat small{display:block;color:var(--mute);font-size:13px}
+.stat b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;color:var(--gold)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+</style>
+<header>
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Connect the <span>stars</span></h1>
+<p class="sub">Get from the pitch to the big screen in as few links as possible. Pick the next star in the chain. Three misses and the puzzle is gone.</p>
+</div>
+<div class="board" aria-label="Scoreboard">
+<div class="stat"><small>Puzzle</small><b id="sPz">1/20</b></div>
+<div class="stat"><small>Score</small><b id="sSc">0</b></div>
+<div class="stat"><small>Perfect streak</small><b id="sSt">0</b></div>
+<div class="stat"><small>Best</small><b id="sBe">–</b></div>
+</div>
+</div>
+<div class="legend"><span><i style="background:var(--cr)"></i>Cricket</span><span><i style="background:var(--fb)"></i>Football</span><span><i style="background:var(--film)"></i>Bollywood</span></div>
+</div>
+</header>
+
+<style>
+main{padding:26px 0 40px}
+.chain{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 12px;min-height:190px}
+.n{display:flex;flex-direction:column;align-items:center;text-align:center;width:118px}
+.av{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-size:26px;color:#08251c;border:3px solid #fff3;transition:transform .3s}
+.n b{font-size:14px;line-height:1.25;margin-top:8px}
+.n small{font-size:13px;color:var(--mute)}
+.n.cr .av{background:var(--cr)}.n.fb .av{background:var(--fb)}.n.film .av{background:var(--film)}
+.n.q .av{background:transparent;border:3px dashed var(--line);color:var(--mute)}
+.n.now .av{border-color:var(--gold);box-shadow:0 0 0 6px #ffd23f33}
+.n.pop .av{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.lk{display:flex;flex-direction:column;align-items:center;width:84px;color:var(--mute);font-size:13px;text-align:center;line-height:1.2}
+.lk::before{content:"";display:block;width:56px;height:3px;border-radius:2px;background:var(--line);margin-bottom:6px}
+.lk.on{color:var(--gold)}.lk.on::before{background:var(--gold)}
+</style>
+<main>
+<div class="wrap">
+<div class="chain" id="chain" aria-label="Puzzle chain"></div>
+
+<style>
+.play{margin-top:20px;display:grid;gap:14px}
+.clue{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}
+.clue p{margin:0;font-size:18px;font-weight:600;max-width:640px}
+.clue p small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-bottom:2px}
+.lives{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.lives i{width:14px;height:14px;border-radius:50%;background:var(--gold)}
+.lives i.x{background:var(--line)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:56px;border-radius:12px;border:2px solid var(--line);background:#0b2f23;font-weight:600;font-size:16px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:10px;transition:background .15s,border-color .15s}
+.opt:hover:not(:disabled){border-color:var(--gold);background:#123d2e}
+.opt .dot{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;color:#08251c;font-weight:800}
+.opt.no{border-color:var(--bad);background:#3a1712;color:#ffb3a8;animation:shake .35s}
+.opt:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{min-height:26px;font-size:15px;color:var(--mute)}
+.msg b{color:var(--ink)}
+@media(max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}.n{width:96px}.lk{width:64px}.av{width:58px;height:58px;font-size:22px}}
+</style>
+<section class="play" id="play">
+<div class="clue"><p id="clue"></p><div class="lives" id="lives" aria-label="Misses left"></div></div>
+<div class="opts" id="opts"></div>
+<div class="msg" id="msg" aria-live="polite" aria-atomic="true"></div>
+</section>
+
+<style>
+.res{margin-top:20px;background:var(--pitch);border:2px solid var(--gold);border-radius:18px;padding:20px;display:none}
+.res.show{display:block}
+.res h2{font-size:clamp(28px,5vw,40px);color:var(--gold)}
+.res ul{margin:12px 0 16px;padding-left:20px;color:var(--ink)}
+.res li{margin:4px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.go{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--gold);color:#08251c;font-weight:800;font-size:16px}
+.ghost{min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:600}
+.strip{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}
+.strip i{width:22px;height:22px;border-radius:5px;background:var(--line)}
+.strip i.p{background:var(--gold)}.strip i.s{background:var(--cr)}.strip i.f{background:var(--bad)}
+.big{font-size:clamp(48px,10vw,76px);color:var(--gold)}
+</style>
+<section class="res" id="res" aria-live="polite"></section>
+
+<style>
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:18px 0 30px}
+footer p{margin:4px 0}
+</style>
+</div>
+</main>
+
+<script>
+{
+const CR=['Virat Kohli','MS Dhoni','Mansur Ali Khan Pataudi','KL Rahul','Kapil Dev','Mohammad Azharuddin','Mithali Raj','Zaheer Khan','Harbhajan Singh','Yuvraj Singh','Gautam Gambhir','Shreyas Iyer','Sunil Narine','Shane Warne','Sachin Tendulkar','Mohinder Amarnath','Viv Richards'];
+const FB=['Sunil Chhetri','Syed Abdul Rahim'];
+const dom=n=>CR.includes(n)?'cr':FB.includes(n)?'fb':'film';
+const lab={cr:'Cricket',fb:'Football',film:'Bollywood'};
+const ini=n=>n.split(' ').filter(w=>/^[A-Z]/.test(w)).map(w=>w[0]).slice(0,2).join('');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const P=[
+{s:'MS Dhoni',e:'Kriti Sanon',m:[{a:'Sushant Singh Rajput',o:['Sushant Singh Rajput','Rajkummar Rao','Kartik Aaryan','Ayushmann Khurrana'],c:'Played Dhoni in M.S. Dhoni: The Untold Story.',l:'played him',w:'Sushant played Dhoni in the 2016 biopic.'}],fl:'Raabta',fw:'Sushant and Kriti starred together in Raabta (2017).'},
+{s:'Kapil Dev',e:'Deepika Padukone',m:[{a:'Ranveer Singh',o:['Ranveer Singh','Vicky Kaushal','Shahid Kapoor','Varun Dhawan'],c:'Played Kapil Dev in 83.',l:'played him',w:"Ranveer played Kapil in 83 (2021), the film about India's 1983 World Cup win."}],fl:'married',fw:"Ranveer married Deepika in 2018, and she played Kapil's wife Romi in 83."},
+{s:'Mansur Ali Khan Pataudi',e:'Kareena Kapoor',m:[{a:'Saif Ali Khan',o:['Saif Ali Khan','Abhishek Bachchan','Sohail Khan','Tusshar Kapoor'],c:"The Nawab's son, an actor.",l:'his son',w:'Saif is the son of Pataudi and actor Sharmila Tagore.'}],fl:'married',fw:'Saif married Kareena in 2012.'},
+{s:'MS Dhoni',e:'Aishwarya Rai',m:[{a:'Abhishek Bachchan',o:['Abhishek Bachchan','Ranbir Kapoor','John Abraham','Salman Khan'],c:"Dhoni's fellow co-owner at ISL football club Chennaiyin FC.",l:'football club',w:'Dhoni and Abhishek co-own Chennaiyin FC. A second route from Dhoni, this time through football.'}],fl:'married',fw:'Abhishek married Aishwarya Rai in 2007.'},
+{s:'Sunil Chhetri',e:'Alia Bhatt',m:[{a:'Ranbir Kapoor',o:['Ranbir Kapoor','John Abraham','Abhishek Bachchan','Salman Khan'],c:'Co-owned Mumbai City FC when Chhetri joined it in 2015. All four have owned ISL clubs.',l:'club owner',w:"Chhetri was Mumbai City's top scorer in 2015, with Ranbir as co-owner."}],fl:'married',fw:'Ranbir married Alia in 2022.'},
+{s:'Virat Kohli',e:'Deepika Padukone',m:[{a:'Anushka Sharma',o:['Anushka Sharma','Katrina Kaif','Sonam Kapoor','Shraddha Kapoor'],c:"Kohli's wife.",l:'married',w:'Kohli and Anushka married in Italy in December 2017.'},{a:'Shah Rukh Khan',o:['Shah Rukh Khan','Ranveer Singh','Ranbir Kapoor','Aamir Khan'],c:"Starred opposite Anushka in her first film, and opposite Deepika in hers.",l:'Rab Ne Bana Di Jodi',w:"Anushka's debut, Rab Ne Bana Di Jodi (2008), was opposite SRK."}],fl:'Om Shanti Om',fw:'SRK launched Deepika in Om Shanti Om (2007).'},
+{s:'Syed Abdul Rahim',e:'Kajol',m:[{a:'Ajay Devgn',o:['Ajay Devgn','Akshay Kumar','John Abraham','Shahid Kapoor'],c:"Played India's 1950s football coach in Maidaan.",l:'played him',w:'Ajay played coach S.A. Rahim in Maidaan (2024).'}],fl:'married',fw:'Ajay married Kajol in 1999.'},
+{s:'Mithali Raj',e:'Amitabh Bachchan',m:[{a:'Taapsee Pannu',o:['Taapsee Pannu','Bhumi Pednekar','Kangana Ranaut','Alia Bhatt'],c:'Played Mithali in Shabaash Mithu.',l:'played her',w:'Taapsee played Mithali Raj in Shabaash Mithu (2022).'}],fl:'Pink',fw:'Taapsee and Amitabh starred together in Pink (2016).'},
+{s:'Mohammad Azharuddin',e:'Vidya Balan',m:[{a:'Emraan Hashmi',o:['Emraan Hashmi','John Abraham','Arjun Rampal','Sidharth Malhotra'],c:'Played Azhar in the 2016 biopic Azhar.',l:'played him',w:'Emraan Hashmi played Azharuddin in Azhar (2016).'}],fl:'The Dirty Picture',fw:'Emraan and Vidya starred in The Dirty Picture (2011).'},
+{s:'Zaheer Khan',e:'Shah Rukh Khan',m:[{a:'Sagarika Ghatge',o:['Sagarika Ghatge','Geeta Basra','Hazel Keech','Athiya Shetty'],c:"Zaheer's wife, who played a hockey player on screen.",l:'married',w:'Zaheer married actor Sagarika Ghatge in 2017.'}],fl:'Chak De! India',fw:"Sagarika played Preeti Sabharwal in SRK's Chak De! India (2007)."},
+{s:'Gautam Gambhir',e:'Madhuri Dixit',m:[{a:'Shah Rukh Khan',o:['Shah Rukh Khan','Salman Khan','Aamir Khan','Saif Ali Khan'],c:'Owned KKR when Gambhir captained them to the 2012 and 2014 titles.',l:'team owner',w:'Gambhir led SRK-owned KKR to IPL titles in 2012 and 2014.'}],fl:'Dil To Pagal Hai',fw:'SRK and Madhuri starred in Dil To Pagal Hai (1997).'},
+{s:'Shreyas Iyer',e:'Hrithik Roshan',m:[{a:'Preity Zinta',o:['Preity Zinta','Juhi Chawla','Shilpa Shetty','Rani Mukerji'],c:'Co-owns Punjab Kings, the team Iyer led to the 2025 final.',l:'team owner',w:'Preity co-owns Punjab Kings, captained by Shreyas Iyer in 2025.'}],fl:'Koi... Mil Gaya',fw:'Preity and Hrithik starred in Koi... Mil Gaya (2003).'},
+{s:'Yuvraj Singh',e:'Salman Khan',m:[{a:'Hazel Keech',o:['Hazel Keech','Geeta Basra','Sagarika Ghatge','Natasa Stankovic'],c:"Yuvi's wife, an actor.",l:'married',w:'Yuvraj married Hazel Keech in 2016.'}],fl:'Bodyguard',fw:"Hazel had a role in Salman's Bodyguard (2011)."},
+{s:'Harbhajan Singh',e:'Emraan Hashmi',m:[{a:'Geeta Basra',o:['Geeta Basra','Sagarika Ghatge','Hazel Keech','Sangeeta Bijlani'],c:"Bhajji's wife, an actor.",l:'married',w:'Harbhajan married Geeta Basra in 2015.'}],fl:'The Train',fw:'Geeta starred opposite Emraan in The Train (2007).'},
+{s:'KL Rahul',e:'Akshay Kumar',m:[{a:'Athiya Shetty',o:['Athiya Shetty','Sara Ali Khan','Ananya Panday','Shanaya Kapoor'],c:"Rahul's wife.",l:'married',w:'KL Rahul married Athiya Shetty in January 2023.'},{a:'Suniel Shetty',o:['Suniel Shetty','Paresh Rawal','Jackie Shroff','Anil Kapoor'],c:"Her father, and Akshay's partner in a comedy classic.",l:'her father',w:'Athiya is the daughter of Suniel Shetty.'}],fl:'Hera Pheri',fw:'Suniel and Akshay starred in Hera Pheri (2000).'},
+{s:'Sunil Narine',e:'Aamir Khan',m:[{a:'Juhi Chawla',o:['Juhi Chawla','Preity Zinta','Madhuri Dixit','Shilpa Shetty'],c:"Co-owns Narine's IPL team KKR, alongside SRK.",l:'team owner',w:"Juhi Chawla co-owns KKR, Narine's IPL team since 2012."}],fl:'Qayamat Se Qayamat Tak',fw:'Juhi and Aamir starred in Qayamat Se Qayamat Tak (1988).'},
+{s:'Shane Warne',e:'Akshay Kumar',m:[{a:'Shilpa Shetty',o:['Shilpa Shetty','Preity Zinta','Juhi Chawla','Raveena Tandon'],c:'Bought a stake in Rajasthan Royals in 2009, while Warne was captain.',l:'team co-owner',w:'Shilpa and Raj Kundra bought about 12% of Warne-led Rajasthan Royals in 2009.'}],fl:'Dhadkan',fw:'Shilpa and Akshay starred in Dhadkan (2000).'},
+{s:'Sachin Tendulkar',e:'Ranbir Kapoor',m:[{a:'Nagarjuna',o:['Nagarjuna','Mahesh Babu','Prabhas','Ram Charan'],c:'Telugu star who joined Sachin as a Kerala Blasters co-owner in 2016.',l:'football club',w:'Nagarjuna and Chiranjeevi joined Sachin as Kerala Blasters co-owners in 2016.'}],fl:'Brahmastra',fw:'Nagarjuna and Ranbir starred in Brahmastra (2022).'},
+{s:'Mohinder Amarnath',e:'Huma Qureshi',m:[{a:'Saqib Saleem',o:['Saqib Saleem','Ammy Virk','Harrdy Sandhu','Jatin Sarna'],c:'Played Mohinder Amarnath in 83. Careful: all four were in the cast.',l:'played him',w:"Saqib Saleem played Mohinder, man of the match in the 1983 final, in 83."}],fl:'her brother',fw:"Saqib is Huma Qureshi's younger brother."},
+{s:'Viv Richards',e:'Ayushmann Khurrana',m:[{a:'Neena Gupta',o:['Neena Gupta','Ratna Pathak Shah','Supriya Pathak','Sharmila Tagore'],c:"Mother of Viv's daughter, fashion designer Masaba Gupta.",l:"Masaba's parents",w:'Viv Richards and Neena Gupta are the parents of designer Masaba Gupta.'}],fl:'Badhaai Ho',fw:"Neena played Ayushmann's mother in Badhaai Ho (2018)."}
+];
+
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const order=(o,k)=>[...o].sort((a,b)=>hash(a+k)-hash(b+k));
+const $=id=>document.getElementById(id);
+const fresh=()=>({i:0,step:0,miss:0,tried:[],score:0,streak:0,res:[],phase:'play',log:[]});
+let S, best=null;
+try{best=JSON.parse(localStorage.getItem('cts-best'))}catch(e){}
+
+function node(name,cls,i){
+  if(!name)return `<div class="n q"><span class="av">?</span><b>Link ${i}</b><small>&nbsp;</small></div>`;
+  const d=dom(name);
+  return `<div class="n ${d} ${cls||''}"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}</b><small>${lab[d]}</small></div>`;
+}
+function drawChain(pop){
+  const p=P[S.i],done=S.phase!=='play';
+  const known=p.m.map((m,k)=>k<S.step||done?m.a:null);
+  let h=node(p.s,S.step===0&&!done?'now':'');
+  p.m.forEach((m,k)=>{
+    h+=`<div class="lk ${known[k]?'on':''}">${known[k]?esc(m.l):''}</div>`;
+    h+=node(known[k],(k===S.step-1&&!done?'now ':'')+(pop===k?'pop':''),k+1);
+  });
+  const last=S.phase==='play'?false:true;
+  h+=`<div class="lk ${last&&S.miss<3?'on':''}">${last?esc(p.fl):''}</div>`;
+  h+=node(p.e,'');
+  $('chain').innerHTML=h;
+}
+function drawPlay(){
+  const p=P[S.i];
+  $('play').style.display=S.phase==='play'?'grid':'none';
+  if(S.phase!=='play')return;
+  const m=p.m[S.step],from=S.step?p.m[S.step-1].a:p.s;
+  $('clue').innerHTML=`<small>Link ${S.step+1} of ${p.m.length} · from ${esc(from)} toward ${esc(p.e)}</small>${esc(m.c)}`;
+  $('lives').innerHTML='Misses left '+[0,1,2].map(k=>`<i class="${k<3-S.miss?'':'x'}"></i>`).join('');
+  $('opts').innerHTML=order(m.o,S.i+'-'+S.step).map(o=>{
+    const d=dom(o),no=S.tried.includes(o);
+    return `<button class="opt ${no?'no':''}" data-n="${esc(o)}" ${no?'disabled':''}><span class="dot" style="background:var(--${d})">${esc(ini(o))}</span>${esc(o)}</button>`;
+  }).join('');
+}
+function drawStats(){
+  $('sPz').textContent=Math.min(S.i+1,P.length)+'/'+P.length;
+  $('sSc').textContent=S.score.toLocaleString();
+  $('sSt').textContent=S.streak;
+  $('sBe').textContent=best==null?'–':best.toLocaleString();
+}
+function strip(){return '<div class="strip" aria-hidden="true">'+P.map((_,k)=>{const r=S.res[k];return `<i class="${r==null?'':r.ok&&r.miss===0?'p':r.ok?'s':'f'}"></i>`}).join('')+'</div>'}
+function drawRes(){
+  const el=$('res');
+  if(S.phase==='play'){el.className='res';el.innerHTML='';return}
+  el.className='res show';
+  const p=P[S.i];
+  if(S.phase==='done'){
+    const r=S.res[S.i];
+    const head=!r.ok?'Out of misses':r.miss===0?'Perfect chain':r.miss===1?'Solved, one miss':'Solved, '+r.miss+' misses';
+    el.innerHTML=`<h2>${head}${r.ok?' · +'+r.pts:''}</h2>
+<ul>${p.m.map(m=>`<li>${esc(m.w)}</li>`).join('')}<li>${esc(p.fw)}</li></ul>
+${strip()}
+<div class="btns"><button class="go" id="next">${S.i<P.length-1?'Next puzzle':'See final score'}</button></div>`;
+  }else{
+    const per=S.res.filter(r=>r.ok&&r.miss===0).length,sol=S.res.filter(r=>r.ok).length;
+    el.innerHTML=`<h2>Full time</h2><div class="big">${S.score.toLocaleString()} <span style="font-size:.4em;color:var(--mute)">/ 2,000</span></div>
+<p>${sol} of 20 chains solved, ${per} of them perfect.${best!=null&&S.score>=best?' New best.':''} Every friend who shares a lower score is a reason to come back tomorrow.</p>
+${strip()}
+<div class="btns"><button class="go" id="share">Copy my result</button><button class="ghost" id="again">Play again</button></div>
+<p class="msg" id="smsg" aria-live="polite"></p>`;
+  }
+}
+function draw(pop){drawStats();drawChain(pop);drawPlay();drawRes()}
+
+function pick(name){
+  const p=P[S.i],m=p.m[S.step];
+  if(name===m.a){
+    S.step++;S.tried=[];
+    $('msg').innerHTML=`<b>Yes.</b> ${esc(m.w)}`;
+    if(S.step===p.m.length)finish(true);
+    draw(S.step-1);
+  }else{
+    S.miss++;S.tried.push(name);
+    $('msg').innerHTML=`<b>Not ${esc(name)}.</b> ${3-S.miss>0?(3-S.miss)+' miss'+(3-S.miss>1?'es':'')+' left.':''}`;
+    if(S.miss>=3)finish(false);
+    draw();
+  }
+}
+function finish(ok){
+  const pts=ok?Math.max(100-30*S.miss,10):0;
+  S.res[S.i]={ok,miss:S.miss,pts};
+  S.score+=pts;
+  S.streak=ok&&S.miss===0?S.streak+1:0;
+  S.phase='done';
+}
+function next(){
+  if(S.i<P.length-1){S.i++;S.step=0;S.miss=0;S.tried=[];S.phase='play';$('msg').textContent=''}
+  else{S.phase='end';if(best==null||S.score>best){best=S.score;try{localStorage.setItem('cts-best',JSON.stringify(best))}catch(e){}}}
+  draw();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('opt')&&!b.disabled)pick(b.dataset.n);
+  else if(b.id==='next')next();
+  else if(b.id==='again'){S=fresh();$('msg').textContent='';draw()}
+  else if(b.id==='share'){
+    const per=S.res.filter(r=>r.ok&&r.miss===0).length;
+    const row=S.res.map(r=>r.ok&&r.miss===0?'🟨':r.ok?'🟩':'🟥').join('');
+    const t=`Connect the stars: ${S.score}/2000, ${per} perfect chains\n${row}\nBeat that.`;
+    navigator.clipboard.writeText(t).then(()=>{$('smsg').textContent='Copied. Paste it in your group chat.'}).catch(()=>{$('smsg').textContent=t});
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(S.phase==='play'&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll('.opt')[e.key-1];if(b&&!b.disabled)b.click()}
+});
+
+function start(d){S=d&&d.res?d:fresh();draw()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
